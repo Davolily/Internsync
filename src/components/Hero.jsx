@@ -1,14 +1,134 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Rocket, GraduationCap } from 'lucide-react';
 import { motion } from 'framer-motion';
 import logo from '../assets/images/logo.png';
 
 const Hero = () => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    let animationFrameId;
+
+    const resizeCanvas = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Particle Config
+    const particles = [];
+    const particleCount = 100;
+    const connectionDistance = 150;
+    const mouseParams = { x: null, y: null, radius: 200 };
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 1.5; // Faster movement
+        this.vy = (Math.random() - 0.5) * 1.5;
+        this.size = Math.random() * 3 + 1; // Varied sizes
+        this.color = `rgba(${Math.random() * 50 + 200}, ${Math.random() * 50 + 200}, 255, ${Math.random() * 0.5 + 0.3})`; // Blue/White tints
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // Bounce off edges
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+
+        // Mouse interaction (flee)
+        if (mouseParams.x) {
+          const dx = mouseParams.x - this.x;
+          const dy = mouseParams.y - this.y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < mouseParams.radius) {
+            const forceDirectionX = dx / distance;
+            const forceDirectionY = dy / distance;
+            const force = (mouseParams.radius - distance) / mouseParams.radius;
+            const directionX = forceDirectionX * force * 5;
+            const directionY = forceDirectionY * force * 5;
+
+            this.x -= directionX;
+            this.y -= directionY;
+          }
+        }
+      }
+
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    // Init Particles
+    for (let i = 0; i < particleCount; i++) {
+      particles.push(new Particle());
+    }
+
+    const animate = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Update and Draw Particles
+      particles.forEach(particle => {
+        particle.update();
+        particle.draw();
+      });
+
+      // Draw Connections
+      for (let a = 0; a < particles.length; a++) {
+        for (let b = a; b < particles.length; b++) {
+          const dx = particles[a].x - particles[b].x;
+          const dy = particles[a].y - particles[b].y;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < connectionDistance) {
+            ctx.beginPath();
+            ctx.strokeStyle = `rgba(100, 150, 255, ${1 - distance / connectionDistance})`; // Fading blue lines
+            ctx.lineWidth = 1;
+            ctx.moveTo(particles[a].x, particles[a].y);
+            ctx.lineTo(particles[b].x, particles[b].y);
+            ctx.stroke();
+          }
+        }
+      }
+
+      animationFrameId = requestAnimationFrame(animate);
+    };
+
+    animate();
+
+    const handleMouseMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouseParams.x = e.clientX - rect.left;
+      mouseParams.y = e.clientY - rect.top;
+    };
+
+    // Track mouse over hero section, not just canvas, if possible, but canvas is absolute full
+    window.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      window.removeEventListener('resize', resizeCanvas);
+      window.removeEventListener('mousemove', handleMouseMove);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
   return (
     <section className="hero">
-      {/* Background Effects */}
-      <div className="nebula-bg"></div>
-      <div className="stars"></div>
+      <canvas ref={canvasRef} className="hero-canvas"></canvas>
+
+      {/* Back layer deep nebula gradient for depth behind particles */}
+      <div className="deep-space-overlay"></div>
 
       {/* Floating Icons with Motion */}
       <motion.div
@@ -97,7 +217,7 @@ const Hero = () => {
           transition={{ duration: 0.8, delay: 1 }}
         >
           <motion.button
-            className="btn btn-primary join-btn"
+            className="join-btn"
             whileHover={{ scale: 1.05, boxShadow: "0px 0px 20px rgba(255,255,255,0.4)" }}
             whileTap={{ scale: 0.95 }}
           >
@@ -105,7 +225,7 @@ const Hero = () => {
           </motion.button>
 
           <motion.button
-            className="btn btn-outline pitch-btn"
+            className="pitch-btn"
             whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.1)" }}
             whileTap={{ scale: 0.95 }}
           >
@@ -137,34 +257,23 @@ const Hero = () => {
           padding-top: 80px;
         }
 
-        .nebula-bg {
-          position: absolute;
-          top: 0;
-          left: 0;
-          width: 100%;
-          height: 100%;
-          background: 
-            radial-gradient(circle at 50% 50%, rgba(60, 20, 20, 0) 0%, rgba(10, 15, 28, 1) 70%),
-            linear-gradient(45deg, rgba(10, 15, 28, 1) 0%, rgba(255, 77, 77, 0.15) 50%, rgba(10, 15, 28, 1) 100%);
-          z-index: 1;
+        .hero-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
         }
 
-        .nebula-bg::after {
-          content: '';
-          position: absolute;
-          top: 30%;
-          left: -10%;
-          width: 120%;
-          height: 60%;
-          background: radial-gradient(ellipse at center, rgba(255, 77, 77, 0.15), transparent 70%);
-          transform: rotate(-15deg);
-          filter: blur(60px);
-          animation: pulseNebula 8s ease-in-out infinite alternate;
-        }
-        
-        @keyframes pulseNebula {
-            0% { opacity: 0.4; transform: rotate(-15deg) scale(1); }
-            100% { opacity: 0.7; transform: rotate(-15deg) scale(1.1); }
+        .deep-space-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(circle at center, rgba(10, 15, 28, 0.4), #0A0F1C 90%);
         }
 
         .hero-content {
@@ -174,6 +283,11 @@ const Hero = () => {
           flex-direction: column;
           align-items: center;
           max-width: 1000px;
+          pointer-events: none; /* Let clicks pass through to canvas if needed, but buttons need pointer-events auto */
+        }
+        
+        .hero-content > * {
+            pointer-events: auto; /* Re-enable pointer events for content */
         }
 
         .logo-badge {
@@ -203,23 +317,19 @@ const Hero = () => {
         }
 
         .title-text {
-          font-size: 9rem; /* MASSIVE Typography */
-          font-weight: 800;
+          font-family: var(--font-official); /* UPDATED FONT */
+          font-size: 9rem; 
+          font-weight: 700;
+          font-style: italic; 
           display: block;
           background: linear-gradient(180deg, #FFFFFF 0%, #A0A0A0 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          letter-spacing: -6px;
-          line-height: 0.85;
+          letter-spacing: -4px;
+          line-height: 1.2;
+          padding-bottom: 20px;
+          padding-right: 20px; /* Prevent italic 'c' clipping */
           filter: drop-shadow(0 10px 30px rgba(255,255,255,0.2));
-        }
-
-        .hero-subtitle {
-          font-size: 2rem;
-          font-weight: 600;
-          margin-bottom: 16px;
-          color: rgba(255,255,255,0.95);
-          letter-spacing: -0.5px;
         }
 
         .hero-desc {
@@ -252,7 +362,7 @@ const Hero = () => {
           padding: 16px 40px;
           font-size: 1.1rem;
           border-radius: 50px;
-          border: 1px solid rgba(255,255,255,0.5); /* Thinner, cleaner border */
+          border: 1px solid rgba(255,255,255,0.5); 
           font-weight: 600;
           background: transparent;
           color: white;
@@ -275,6 +385,7 @@ const Hero = () => {
           position: absolute;
           z-index: 5;
           filter: drop-shadow(0 0 20px rgba(255,255,255,0.4));
+          pointer-events: none;
         }
 
         .rocket {
@@ -292,16 +403,16 @@ const Hero = () => {
         }
 
         @media (max-width: 900px) {
-            .title-text { font-size: 5rem; letter-spacing: -3px; }
+            .title-text { font-size: 5rem; letter-spacing: -2px; }
             .hero-subtitle { font-size: 1.5rem; }
         }
 
         @media (max-width: 600px) {
-            .title-text { font-size: 3.5rem; letter-spacing: -2px; }
+            .title-text { font-size: 3.5rem; letter-spacing: -1px; }
             .hero-subtitle { font-size: 1.2rem; }
             .hero-actions { flex-direction: column; width: 100%; padding: 0 20px; gap: 16px; }
             .join-btn, .pitch-btn { width: 100%; padding: 14px 24px; font-size: 1.1rem; }
-            .floating-icon { display: none; } /* Hide floating icons on mobile for cleaner look */
+            .floating-icon { display: none; } 
         }
       `}</style>
     </section>
