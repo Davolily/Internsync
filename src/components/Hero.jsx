@@ -319,16 +319,16 @@ const Hero = () => {
         .title-text {
           font-family: var(--font-official); /* UPDATED FONT */
           font-size: 9rem; 
-          font-weight: 700;
-          font-style: italic; 
+          font-weight: 800; /* Extra bold for impact */
           display: block;
           background: linear-gradient(180deg, #FFFFFF 0%, #A0A0A0 100%);
           -webkit-background-clip: text;
           -webkit-text-fill-color: transparent;
-          letter-spacing: -4px;
-          line-height: 1.2;
+          letter-spacing: -4px; /* Tight spacing for robust display look */
+          font-style: normal; /* Ensure upright Roman style */
+          line-height: 1.1;
           padding-bottom: 20px;
-          padding-right: 20px; /* Prevent italic 'c' clipping */
+          padding-right: 20px; /* Kept for safety even with Sans */
           filter: drop-shadow(0 10px 30px rgba(255,255,255,0.2));
         }
 
